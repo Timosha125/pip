@@ -137,11 +137,11 @@ nav button.on{color:var(--acc)}
         <div><b id="asleep">—</b><span>Стан</span></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="needsCard" hidden>
       <h2>Потреби</h2>
       <div class="needs" id="needs"></div>
     </div>
-    <div class="card">
+    <div class="card" id="careCard" hidden>
       <h2>Догляд</h2>
       <div class="grid2">
         <button class="main" data-cmd="feed">🍎 Нагодувати</button>
@@ -150,6 +150,11 @@ nav button.on{color:var(--acc)}
         <button id="sleepBtn" data-cmd="sleep">🌙 Вкласти спати</button>
       </div>
       <p class="muted">Піп сам голоднішає, нудьгує і втомлюється. Кроки з ним у кишені — це прогулянка.</p>
+    </div>
+    <div class="card" id="meetCard">
+      <button data-cmd="meet">👋 Привітатися</button>
+      <p class="muted">Піп живе сам: спить уночі, радіє, ображається, реагує на дотики й рух. Годувати й доглядати не треба —
+        це вмикається в Налаштуваннях («Тамагочі»).</p>
     </div>
   </section>
 
@@ -261,6 +266,7 @@ const FEATS = [
   [0, 'Трусіння', 'струснеш — закрутиться голова'],
   [2, 'Сон екраном донизу', 'покладеш екраном донизу — засне і погасить екран'],
   [4, 'Зарядка = їжа', 'на зарядці радіє і наїдається'],
+  [7, 'Тамагочі', 'Піп голоднішає, нудьгує, сумує без уваги й просить догляду. Вимкнено — живе сам'],
 ];
 
 /* ---------- what this browser can do ---------- */
@@ -372,6 +378,11 @@ function showStatus() {
   });
   showClock();
 }
+function showCare() { /* the needs and the care buttons only with the tamagotchi on */
+  const on = !!(cfg && cfg.feat[7]);
+  $('needsCard').hidden = $('careCard').hidden = !on;
+  $('meetCard').hidden = on;
+}
 document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
 
 /* ---------- the clock ---------- */
@@ -429,6 +440,7 @@ function fill() {
   $('eco').checked = !!cfg.eco;
   $('theme').value = cfg.theme; $('privacy').value = cfg.privacy;
   for (const [f] of FEATS) $('f' + f).checked = !!cfg.feat[f];
+  showCare();
   $('ver').textContent = cfg.ver || '—';
   if (cfg.alarm && !$('testAlarm').disabled) { $('alTime').value = `${two(cfg.alarm[0])}:${two(cfg.alarm[1])}`; $('alOn').checked = !!cfg.alarm[2]; }
   showClock();
@@ -444,7 +456,7 @@ $('bright').onchange = e => send('bright ' + e.target.value);
 $('eco').onchange = e => send('eco ' + (e.target.checked ? 1 : 0));
 $('theme').onchange = e => send('theme ' + e.target.value);
 $('privacy').onchange = e => send('privacy ' + e.target.value);
-$('feats').onchange = e => send(`feat ${e.target.id.slice(1)} ${e.target.checked ? 1 : 0}`);
+$('feats').onchange = async e => { await send(`feat ${e.target.id.slice(1)} ${e.target.checked ? 1 : 0}`); send('config'); };
 
 /* ---------- tabs ---------- */
 $('tabs').onclick = e => {
