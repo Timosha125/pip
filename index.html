@@ -102,11 +102,38 @@ nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg
 nav button{flex:1;max-width:180px;background:transparent;border-color:transparent;color:var(--dim);flex-direction:column;gap:2px;font-size:13px;min-height:54px;padding:6px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--acc)}
+/* the computer: Піп drawn on the left, showing what his screen shows (over the cable) */
+.device{display:none}
+@media (min-width:980px){
+  body{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,600px) minmax(0,1fr);align-items:start}
+  .app{grid-column:2;max-width:600px;width:100%}
+  .device{display:flex;grid-column:1;grid-row:1;position:sticky;top:0;height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px}
+}
+.shell{position:relative;width:min(340px,30vw);aspect-ratio:1;border-radius:50%;padding:7%;
+  background:radial-gradient(circle at 32% 24%,#5a5a61 0,#2a2a2f 38%,#111113 70%,#060607 100%);
+  box-shadow:0 30px 60px -20px #000,0 0 0 1px #3a3a40,inset 0 2px 3px #ffffff22}
+.shell:before{content:"";position:absolute;left:50%;top:-15%;width:20%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  border:9px solid #3c3c42;box-shadow:inset 0 0 0 1px #00000088,0 0 0 1px #00000088;z-index:-1}
+.shell:after{content:"";position:absolute;right:-2.2%;top:38%;width:3.4%;height:16%;border-radius:4px;background:linear-gradient(90deg,#2a2a2f,#55555c)}
+.screen{position:relative;width:100%;height:100%;border-radius:50%;background:#000;overflow:hidden;box-shadow:0 0 0 3px #000,0 0 0 4px #26262a}
+.screen canvas{width:100%;height:100%;display:block;transition:opacity .4s}
+.screen .idle{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .4s}
+.screen .idle .eyes{gap:34px}.screen .idle .eyes i{width:46px;height:72px;border-radius:20px}
+.screen.live .idle{opacity:0}.screen:not(.live) canvas{opacity:0}
+.mirrorNote{color:var(--dim);font-size:14px;text-align:center;max-width:320px;margin:0}
+.mirrorNote b{color:var(--text)}
 @media (max-width:380px){.need{grid-template-columns:96px 1fr 38px}.badge{grid-template-columns:1fr;justify-items:center}.badge>div{width:100%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<aside class="device" aria-label="Піп">
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="mirror" width="233" height="233"></canvas>
+    <div class="idle"><div class="eyes"><i></i><i></i></div></div>
+  </div></div>
+  <p class="mirrorNote" id="mirrorNote">Підключи Піпа <b>кабелем USB</b>, і тут буде видно його екран.</p>
+</aside>
 <div class="app">
   <header>
     <div class="face" aria-hidden="true"><div class="eyes"><i></i><i></i></div></div>
@@ -302,7 +329,40 @@ async function send(c) {
     return bleq;
   }
 }
+/* ---------- the screen mirror (cable only: Bluetooth is far too slow for pictures) ---------- */
+const mctx = $('mirror').getContext('2d');
+let mimg = null, lastFrame = 0;
+function mirrorFrame(l) {
+  const [, w, h, data] = l.split(' ');
+  const W = +w, H = +h;
+  if (!W) { /* "dark": the screen is off */
+    lastFrame = Date.now(); $('screen').classList.remove('live'); $('mirrorNote').textContent = 'Екран Піпа погас — торкнись його, щоб розбудити.'; return;
+  }
+  const bin = atob(data);
+  if (!mimg || mimg.width !== W) { mimg = mctx.createImageData(W, H); $('mirror').width = W; $('mirror').height = H; }
+  const px = mimg.data;
+  let o = 0;
+  for (let i = 0; i + 2 < bin.length; i += 3) {
+    const n = bin.charCodeAt(i), c = bin.charCodeAt(i + 1) << 8 | bin.charCodeAt(i + 2);
+    const r = (c >> 11) * 255 / 31, g = (c >> 5 & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+    for (let k = 0; k < n && o < px.length; k++, o += 4) px[o] = r, px[o + 1] = g, px[o + 2] = b, px[o + 3] = 255;
+  }
+  if (o !== W * H * 4) return; /* a line cut short: wait for the next one */
+  mctx.putImageData(mimg, 0, 0);
+  lastFrame = Date.now();
+  $('screen').classList.add('live');
+  $('mirrorNote').textContent = 'Це те, що зараз на екрані Піпа.';
+}
+setInterval(() => {
+  if (port) send('mirror 1'); /* Піп streams while asked, and stops by himself when the app goes */
+  if (Date.now() - lastFrame > 3000) {
+    $('screen').classList.remove('live');
+    $('mirrorNote').innerHTML = port ? 'Чекаю картинку з Піпа…' : ble ? 'Картинка з екрана йде лише <b>кабелем USB</b>: Bluetooth для неї заповільний.' : 'Підключи Піпа <b>кабелем USB</b>, і тут буде видно його екран.';
+  }
+}, 2000);
+
 function onLine(l) {
+  if (l.startsWith('@F ')) { mirrorFrame(l); return; }
   try {
     if (l.startsWith('@S ')) { alive = Date.now(); st = JSON.parse(l.slice(3)); showStatus(); }
     else if (l.startsWith('@C ')) { cfg = JSON.parse(l.slice(3)); fill(); }
