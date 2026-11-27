@@ -216,6 +216,16 @@ nav button.on{color:var(--acc)}
     </div>
 
     <div class="card">
+      <h2>Gemini</h2>
+      <p class="muted">Для застосунку «Gemini» на Піпі: він ходить в інтернет через Wi-Fi, лише поки застосунок відкритий. Ключ безкоштовно дає Google AI Studio (aistudio.google.com → Get API key). Пароль і ключ зберігаються тільки на Піпі й назад не показуються.</p>
+      <div><label for="wifiName">Wi-Fi: назва мережі</label><input type="text" id="wifiName" maxlength="32" autocomplete="off" placeholder="Моя мережа"></div>
+      <div><label for="wifiPass">Wi-Fi: пароль</label><input type="password" id="wifiPass" maxlength="63" autocomplete="new-password" placeholder="порожньо — відкрита мережа"></div>
+      <div class="row"><button class="main" id="saveWifi">Зберегти Wi-Fi</button><span class="saved" id="savedWifi">Збережено</span></div>
+      <div><label for="gemKey">Ключ Gemini API · <output id="gemState">не вказано</output></label><input type="password" id="gemKey" maxlength="78" autocomplete="off" placeholder="AIza…"></div>
+      <div class="row"><button class="main" id="saveKey">Зберегти ключ</button><span class="saved" id="savedKey">Збережено</span></div>
+    </div>
+
+    <div class="card">
       <h2>Бейдж</h2>
       <div class="badge">
         <div style="display:grid;gap:10px">
@@ -442,6 +452,8 @@ function fill() {
   for (const [f] of FEATS) $('f' + f).checked = !!cfg.feat[f];
   showCare();
   $('ver').textContent = cfg.ver || '—';
+  if ('wifi' in cfg && document.activeElement !== $('wifiName')) $('wifiName').value = cfg.wifi;
+  $('gemState').textContent = cfg.gem ? 'вказано' : 'не вказано';
   if (cfg.alarm && !$('testAlarm').disabled) { $('alTime').value = `${two(cfg.alarm[0])}:${two(cfg.alarm[1])}`; $('alOn').checked = !!cfg.alarm[2]; }
   showClock();
 }
@@ -450,6 +462,18 @@ $('saveName').onclick = async () => { await send(`name ${clean($('first').value)
 $('saveLinks').onclick = async () => {
   for (let i = 0; i < 4; i++) await send(`link ${i} ${clean($('ls' + i).value)}|${clean($('lh' + i).value)}|${clean($('lu' + i).value)}`);
   flashSaved('savedLinks');
+};
+$('saveWifi').onclick = async () => {
+  const name = $('wifiName').value.replace(/[|\n]/g, '').trim();
+  if (!name) return;
+  await send(`wifi ${name}|${$('wifiPass').value.replace(/\n/g, '')}`);
+  $('wifiPass').value = ''; flashSaved('savedWifi');
+};
+$('saveKey').onclick = async () => {
+  const k = $('gemKey').value.trim();
+  if (!k) return;
+  await send('gemkey ' + k);
+  $('gemKey').value = ''; flashSaved('savedKey');
 };
 $('power').onchange = e => send('power ' + e.target.value);
 $('bright').onchange = e => send('bright ' + e.target.value);
