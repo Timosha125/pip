@@ -335,6 +335,7 @@ let mimg = null, lastFrame = 0;
 function mirrorFrame(l) {
   const [, w, h, data] = l.split(' ');
   const W = +w, H = +h;
+  if (!W && data === 'same') { lastFrame = Date.now(); return; } /* nothing moved */
   if (!W) { /* "dark": the screen is off */
     lastFrame = Date.now(); $('screen').classList.remove('live'); $('mirrorNote').textContent = 'Екран Піпа погас — торкнись його, щоб розбудити.'; return;
   }
@@ -360,6 +361,22 @@ setInterval(() => {
     $('mirrorNote').innerHTML = port ? 'Чекаю картинку з Піпа…' : ble ? 'Картинка з екрана йде лише <b>кабелем USB</b>: Bluetooth для неї заповільний.' : 'Підключи Піпа <b>кабелем USB</b>, і тут буде видно його екран.';
   }
 }, 2000);
+
+/* ---------- Claude Code on this computer: the helper (tools/pip-helper.py) knows; Піп gets it from here while the
+   app holds the port (the hooks cannot reach him then). Only when the app is opened through the helper. ---------- */
+let claudeSaid = '', claudeAt = 0, claudeOn = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+setInterval(async () => {
+  if (!claudeOn || !(port || ble)) return;
+  try {
+    const r = await fetch('/claude', {cache: 'no-store'});
+    if (!r.ok) { claudeOn = false; return; }
+    const {state} = await r.json();
+    if (state !== claudeSaid || Date.now() - claudeAt > 20000) { /* again now and then: Піп forgets a stale one */
+      claudeSaid = state, claudeAt = Date.now();
+      send('claude ' + state);
+    }
+  } catch (e) { /* the helper is not running */ }
+}, 1000);
 
 function onLine(l) {
   if (l.startsWith('@F ')) { mirrorFrame(l); return; }
