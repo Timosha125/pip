@@ -378,10 +378,20 @@ setInterval(async () => {
   } catch (e) { /* the helper is not running */ }
 }, 1000);
 
+/* Pip's RTC has no battery: unplugged, he forgets the time. Whenever his clock is unset, off, or in another zone, set it */
+let clockSent = 0;
+function autoClock() {
+  const now = Date.now() / 1000, tz = -new Date().getTimezoneOffset();
+  if (!st || Date.now() - clockSent < 30000) return;
+  if (st.t < 1735689600 || Math.abs(st.t - now) > 90 || (cfg && cfg.tz !== tz)) {
+    clockSent = Date.now();
+    send(`time ${Math.floor(now)} ${tz}`).then(() => send('config'));
+  }
+}
 function onLine(l) {
   if (l.startsWith('@F ')) { mirrorFrame(l); return; }
   try {
-    if (l.startsWith('@S ')) { alive = Date.now(); st = JSON.parse(l.slice(3)); showStatus(); }
+    if (l.startsWith('@S ')) { alive = Date.now(); st = JSON.parse(l.slice(3)); showStatus(); autoClock(); }
     else if (l.startsWith('@C ')) { cfg = JSON.parse(l.slice(3)); fill(); }
   } catch (e) { /* a line cut in two by a reconnect */ }
 }
