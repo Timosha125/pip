@@ -303,7 +303,9 @@ nav button.on{color:var(--acc)}
 
     <div class="card">
       <h2>Gemini</h2>
-      <p class="muted">Для застосунку «Gemini» на Піпі: він ходить в інтернет через Wi-Fi, лише поки застосунок відкритий. Ключ безкоштовно дає Google AI Studio (aistudio.google.com → Get API key). Пароль і ключ зберігаються тільки на Піпі й назад не показуються.</p>
+      <p class="muted">Для застосунку «Gemini» на Піпі: він ходить в інтернет через Wi-Fi, лише поки застосунок відкритий. Мережу можна вибрати й на самому Піпі, у застосунку «Wi-Fi». Ключ безкоштовно дає Google AI Studio (aistudio.google.com → Get API key). Пароль і ключ зберігаються тільки на Піпі й назад не показуються.</p>
+      <div class="row"><button id="scanWifi">Знайти мережі поруч із Піпом</button><span class="muted" id="scanState"></span></div>
+      <div id="nets" style="display:grid;gap:8px"></div>
       <div><label for="wifiName">Wi-Fi: назва мережі</label><input type="text" id="wifiName" maxlength="32" autocomplete="off" placeholder="Моя мережа"></div>
       <div><label for="wifiPass">Wi-Fi: пароль</label><input type="password" id="wifiPass" maxlength="63" autocomplete="new-password" placeholder="порожньо — відкрита мережа"></div>
       <div class="row"><button class="main" id="saveWifi">Зберегти Wi-Fi</button><span class="saved" id="savedWifi">Збережено</span></div>
@@ -470,6 +472,7 @@ function onLine(l) {
     else if (l.startsWith('@W ')) { const w = waiters.shift(); if (w) w(l); }
     else if (l.startsWith('@D ') || l.startsWith('@L ')) mediaLine(l);
     else if (l.startsWith('@P ')) thumbLine(l);
+    else if (l.startsWith('@A ')) showNets(JSON.parse(l.slice(3)));
   } catch (e) { /* a line cut in two by a reconnect */ }
 }
 function state(text, on) { $('state').textContent = text; document.body.classList.toggle('linked', on); }
@@ -858,6 +861,31 @@ $('saveLinks').onclick = async () => {
   for (let i = 0; i < 4; i++) await send(`link ${i} ${clean($('ls' + i).value)}|${clean($('lh' + i).value)}|${clean($('lu' + i).value)}`);
   flashSaved('savedLinks');
 };
+/* the networks Піп sees (he only does 2.4 GHz: a 5 GHz-only one is not in the list) */
+$('scanWifi').onclick = () => {
+  if (!(port || ble)) return;
+  $('scanWifi').disabled = true; $('scanState').textContent = 'Піп шукає…';
+  send('wifiscan');
+  clearTimeout(showNets.t); showNets.t = setTimeout(() => showNets(null), 16000);
+};
+function showNets(list) {
+  clearTimeout(showNets.t);
+  $('scanWifi').disabled = false;
+  if (!list) { $('scanState').textContent = 'Піп не відповів. Можливо, стара прошивка.'; return; }
+  $('scanState').textContent = list.length ? 'Торкнись мережі:' : 'Нічого не видно. Роздача з iPhone: увімкни «Максимальна сумісність».';
+  $('nets').replaceChildren(...list.map(([name, rssi, secure]) => {
+    const b = document.createElement('button');
+    b.style.justifyContent = 'space-between';
+    const bars = rssi > -55 ? '▂▄▆█' : rssi > -67 ? '▂▄▆' : rssi > -78 ? '▂▄' : '▂';
+    b.append(Object.assign(document.createElement('span'), {textContent: name + (secure ? '' : ' · відкрита')}),
+             Object.assign(document.createElement('span'), {textContent: bars, style: 'color:var(--dim);font-family:var(--mono)'}));
+    b.onclick = () => {
+      $('wifiName').value = name; $('nets').replaceChildren(); $('scanState').textContent = '';
+      if (secure) $('wifiPass').focus(); else $('saveWifi').click();
+    };
+    return b;
+  }));
+}
 $('saveWifi').onclick = async () => {
   const name = $('wifiName').value.replace(/[|\n]/g, '').trim();
   if (!name) return;
