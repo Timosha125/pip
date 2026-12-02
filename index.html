@@ -314,6 +314,14 @@ nav button.on{color:var(--acc)}
     </div>
 
     <div class="card">
+      <h2>Світло (EcoFlow)</h2>
+      <p class="muted">Для застосунку «Світло» на Піпі: станції EcoFlow і графік відключень із домашнього сервера EcoFlow, лише перегляд. Піп заходить на сервер як ще один клієнт: Адміністратор у «EcoFlow Панелі» відкриває Клієнти → додати пристрій і дає код, а потім дає Піпу станції («Перегляд»). Працює вдома, у тій самій мережі Wi-Fi. Код можна ввести й на самому Піпі. · <output id="efState">не прив'язано</output></p>
+      <div><label for="efHost">Адреса сервера</label><input type="text" id="efHost" maxlength="60" autocomplete="off" placeholder="ecoflow-server.lan"></div>
+      <div><label for="efCode">Код прив'язки</label><input type="text" id="efCode" maxlength="12" autocomplete="off" placeholder="XXXX-XXXX" style="text-transform:uppercase"></div>
+      <div class="row"><button class="main" id="efPair">Прив'язати</button><span class="saved" id="efSent">Піп прив'язується: дивись на його екран</span></div>
+    </div>
+
+    <div class="card">
       <h2>Бейдж</h2>
       <div class="badge">
         <div style="display:grid;gap:10px">
@@ -852,6 +860,8 @@ function fill() {
   $('ver').textContent = cfg.ver || '—';
   if ('wifi' in cfg && document.activeElement !== $('wifiName')) $('wifiName').value = cfg.wifi;
   $('gemState').textContent = cfg.gem ? 'вказано' : 'не вказано';
+  if ('efhost' in cfg && document.activeElement !== $('efHost')) $('efHost').value = cfg.efhost === 'ecoflow-server.lan' ? '' : cfg.efhost;
+  if ('efpaired' in cfg) $('efState').textContent = cfg.efpaired ? 'прив\'язано' : 'не прив\'язано';
   if (cfg.alarm && !$('testAlarm').disabled) { $('alTime').value = `${two(cfg.alarm[0])}:${two(cfg.alarm[1])}`; $('alOn').checked = !!cfg.alarm[2]; }
   showClock();
 }
@@ -897,6 +907,16 @@ $('saveKey').onclick = async () => {
   if (!k) return;
   await send('gemkey ' + k);
   $('gemKey').value = ''; flashSaved('savedKey');
+};
+/* the EcoFlow server: the address kept, then the code; Піп pairs by himself and shows how it went */
+$('efPair').onclick = async () => {
+  const code = $('efCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 8) { $('efCode').focus(); return; }
+  await send('efhost ' + $('efHost').value.replace(/[\s|]/g, ''));
+  await send('open ecoflow');
+  await send('efpair ' + code);
+  $('efCode').value = ''; flashSaved('efSent');
+  setTimeout(() => send('config'), 20000); /* the key takes ~10 s on Піп: then "прив'язано" */
 };
 $('power').onchange = e => send('power ' + e.target.value);
 $('bright').onchange = e => send('bright ' + e.target.value);
