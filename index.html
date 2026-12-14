@@ -75,6 +75,34 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .facts div{background:var(--raised);border-radius:12px;padding:10px 4px}
 .facts b{display:block;font:700 18px/1.2 var(--sans);font-variant-numeric:tabular-nums}
 .facts span{font:500 11px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+/* the week of steps: plain bars, one hue, values on tap/hover in the readout line */
+.chart{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line)}
+.chart.hours{height:80px;gap:1px}
+.chart div{flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer;min-width:0}
+.chart i{display:block;width:100%;background:color-mix(in srgb,var(--acc) 55%,#000);border-radius:4px 4px 0 0;min-height:2px;transition:height .5s}
+.chart div.now i,.chart div.sel i{background:var(--acc)}
+.chart div.zero i{background:#2a2a2e}
+.axis{display:flex;gap:2px;font:500 11px var(--mono);color:var(--dim);margin-top:6px}
+.axis span{flex:1;text-align:center;min-width:0}
+.axis.hours{justify-content:space-between}
+.axis.hours span{flex:none}
+.readout{font:600 14px var(--mono);color:var(--text);margin:0;font-variant-numeric:tabular-nums;min-height:21px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:38px;font-size:14px;padding:6px}
+.seg button.on{border-color:var(--acc);color:var(--acc)}
+/* the countdown and the to-do list */
+.li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li .t{min-width:0;overflow-wrap:anywhere}
+.li .t small{display:block;color:var(--dim);font-size:13px}
+.li .n{font:700 20px var(--sans);font-variant-numeric:tabular-nums;color:var(--acc);min-width:44px;text-align:center}
+.li button{min-height:40px;padding:6px 12px;font-size:14px}
+.li input[type=checkbox]{width:26px;height:26px;accent-color:var(--good);margin:0}
+.li.done .t{color:var(--dim);text-decoration:line-through}
+.add{display:grid;grid-template-columns:1fr auto;gap:8px}
+.add.d{grid-template-columns:150px 1fr auto}
+@media (max-width:420px){.add.d{grid-template-columns:1fr auto}.add.d input[type=date]{grid-column:1/-1}}
+input[type=date]{width:100%;font:inherit;font-size:16px;color:var(--text);background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;color-scheme:dark}
 
 /* switches */
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -181,6 +209,55 @@ nav button.on{color:var(--acc)}
         <div><b id="steps">—</b><span>Кроки</span></div>
         <div><b id="asleep">—</b><span>Стан</span></div>
       </div>
+    </div>
+    <div class="card" id="stepsCard">
+      <h2>Кроки за тиждень</h2>
+      <p class="muted" id="wkNone">Підключи Піпа, щоб побачити кроки.</p>
+      <div id="wk" hidden>
+        <div class="facts" style="margin-bottom:14px">
+          <div><b id="wkSum">—</b><span>За 7 днів</span></div>
+          <div><b id="wkAvg">—</b><span>Середнє</span></div>
+          <div><b id="wkKm">—</b><span>Км</span></div>
+        </div>
+        <div class="chart" id="wkBars"></div>
+        <div class="axis" id="wkAxis"></div>
+        <p class="readout" id="wkRead" style="margin-top:10px"></p>
+        <h2 style="margin-top:18px">По годинах</h2>
+        <div class="seg" style="margin:10px 0"><button id="hToday" class="on">Сьогодні</button><button id="hYday">Вчора</button></div>
+        <div class="chart hours" id="hBars"></div>
+        <div class="axis hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        <p class="readout" id="hRead" style="margin-top:10px"></p>
+      </div>
+    </div>
+    <div class="card" id="datesCard">
+      <h2>Відлік</h2>
+      <div id="datesList"><p class="muted">Підключи Піпа.</p></div>
+      <div class="add d"><input type="date" id="dDate"><input type="text" id="dTitle" maxlength="46" placeholder="Що за подія"><button id="dAdd" class="main">Додати</button></div>
+      <p class="muted">До 6 дат. Піп показує, скільки днів лишилось, у застосунку «Відлік».</p>
+    </div>
+    <div class="card" id="todoCard">
+      <h2>Справи</h2>
+      <div id="todoList"><p class="muted">Підключи Піпа.</p></div>
+      <div class="add"><input type="text" id="tText" maxlength="46" placeholder="Нова справа"><button id="tAdd" class="main">Додати</button></div>
+      <button id="tClear">Прибрати виконані</button>
+      <p class="muted">До 12 справ. На Піпі в «Справах» тап по справі — виконано.</p>
+    </div>
+    <div class="card" id="findCard">
+      <button class="main" id="findPip">🔊 Знайти Піпа</button>
+      <p class="muted">Піп блимає всім екраном і кличе, доки його не торкнешся (або хвилину). Працює, коли Піп підключений. Через Telegram-бота теж можна: команда /find.</p>
+    </div>
+    <div class="card" id="parcelCard">
+      <h2>Посилки</h2>
+      <div id="parcelList"><p class="muted">Підключи Піпа.</p></div>
+      <div class="add d"><input type="text" id="pTtn" inputmode="numeric" maxlength="20" placeholder="Номер ТТН"><input type="text" id="pName" maxlength="40" placeholder="Що це (необов'язково)"><button id="pAdd" class="main">Додати</button></div>
+      <p class="muted">До 4 посилок Нової Пошти. Піп перевіряє їх через Wi-Fi раз на пів години і радіє, коли посилка прибула у відділення. · Телефон одержувача, щоб бачити адресу відділення (необов'язково): <output id="pPhoneState">не вказано</output></p>
+      <div class="add"><input type="tel" id="pPhone" maxlength="13" placeholder="380XXXXXXXXX"><button id="pPhoneSave">Зберегти</button></div>
+    </div>
+    <div class="card" id="wheelCard">
+      <h2>Колесо</h2>
+      <textarea id="wheelText" rows="5" maxlength="400" placeholder="Так&#10;Ні&#10;Можливо&#10;Спитай пізніше"></textarea>
+      <div class="row"><button class="main" id="wheelSave">Зберегти на Піпа</button><span class="saved" id="savedWheel">Збережено</span></div>
+      <p class="muted">Кожен варіант з нового рядка, від 2 до 8. На Піпі в «Колесі» тапни, натисни кнопку або струсни. Порожньо — «Так / Ні / Можливо / Спитай пізніше».</p>
     </div>
     <div class="card" id="needsCard" hidden>
       <h2>Потреби</h2>
@@ -311,6 +388,21 @@ nav button.on{color:var(--acc)}
       <div class="row"><button class="main" id="saveWifi">Зберегти Wi-Fi</button><span class="saved" id="savedWifi">Збережено</span></div>
       <div><label for="gemKey">Ключ Gemini API · <output id="gemState">не вказано</output></label><input type="password" id="gemKey" maxlength="78" autocomplete="off" placeholder="AIza…"></div>
       <div class="row"><button class="main" id="saveKey">Зберегти ключ</button><span class="saved" id="savedKey">Збережено</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Монобанк</h2>
+      <p class="muted">Для застосунку «Моно» на Піпі: гроші на картці й банки з цілями. Піп читає їх через Wi-Fi раз на 10 хвилин і щоразу, коли відкриваєш застосунок. Потрібен особистий токен: відкрий <a href="https://api.monobank.ua/" target="_blank" rel="noopener">api.monobank.ua</a>, відскануй QR у застосунку Монобанку і скопіюй токен. Він дає лише <b style="color:var(--text)">дивитися</b> рахунки, переказати ним гроші не можна. Токен зберігається тільки на Піпі й назад не показується. · <output id="monoState">не вказано</output></p>
+      <div><label for="monoKey">Токен Монобанку</label><input type="password" id="monoKey" maxlength="70" autocomplete="off" placeholder="uXXXXXXXX…"></div>
+      <div class="row"><button class="main" id="saveMono">Зберегти токен</button><button id="forgetMono">Забути</button><span class="saved" id="savedMono">Збережено</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Telegram</h2>
+      <p class="muted">Повідомлення боту з'являються на Піпі як сповіщення. Створи бота: напиши <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> команду /newbot, дай боту ім'я і скопіюй токен сюди. Потім першим напиши своєму боту /start: хто напише першим, той власник. Друзів, які напишуть боту, треба дозволити тут. Піп перевіряє бота щоразу, коли вмикає Wi-Fi: раз на 3 хвилини, а на зарядці щохвилини. Токен зберігається тільки на Піпі. · <output id="tgState">не вказано</output></p>
+      <div><label for="tgKey">Токен бота</label><input type="password" id="tgKey" maxlength="60" autocomplete="off" placeholder="123456789:AA…"></div>
+      <div class="row"><button class="main" id="saveTg">Зберегти токен</button><button id="forgetTg">Забути</button><span class="saved" id="savedTg">Збережено</span></div>
+      <div id="tgPeople"></div>
     </div>
 
     <div class="card">
@@ -475,12 +567,18 @@ function onLine(l) {
     else if (l.startsWith('@C ')) {
       const first = !cfg;
       cfg = JSON.parse(l.slice(3)); fill();
+      if (first) send('steps').then(() => send('dates')).then(() => send('parcels')).then(() => send('wheel')).then(() => send('tg'));
       if (first && !document.querySelector('section[data-tab=media]').hidden) refreshMedia(); /* just linked, on this tab */
     }
     else if (l.startsWith('@W ')) { const w = waiters.shift(); if (w) w(l); }
     else if (l.startsWith('@D ') || l.startsWith('@L ')) mediaLine(l);
     else if (l.startsWith('@P ')) thumbLine(l);
     else if (l.startsWith('@A ')) showNets(JSON.parse(l.slice(3)));
+    else if (l.startsWith('@J ')) { wk = JSON.parse(l.slice(3)); showWeek(); }
+    else if (l.startsWith('@G ')) { lists = JSON.parse(l.slice(3)); showLists(); }
+    else if (l.startsWith('@N ')) { parcels = JSON.parse(l.slice(3)); showParcels(); }
+    else if (l.startsWith('@K ')) showFun(JSON.parse(l.slice(3)));
+    else if (l.startsWith('@T ')) { tgInfo = JSON.parse(l.slice(3)); showTg(); }
   } catch (e) { /* a line cut in two by a reconnect */ }
 }
 function state(text, on) { $('state').textContent = text; document.body.classList.toggle('linked', on); }
@@ -563,6 +661,133 @@ function showStatus() {
   });
   showClock();
 }
+/* ---------- the week of steps (Піп answers "steps" with @J {today, past[7], h[24], y[24]}) ---------- */
+let wk = null, hDay = 0, wkSel = 6, hSel = -1;
+const WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const fmtN = n => n.toLocaleString('uk-UA');
+const STEP_M = 0.72, STEP_KCAL = 0.04;
+function bars(el, vals, sel, now, onPick) {
+  const max = Math.max(1, ...vals);
+  el.innerHTML = vals.map((v, i) => `<div class="${i === now ? 'now' : ''}${i === sel ? ' sel' : ''}${v ? '' : ' zero'}" data-i="${i}"><i style="height:${v ? Math.max(2, v / max * 100) : 2}%"></i></div>`).join('');
+  el.querySelectorAll('div').forEach(d => {
+    const pick = () => onPick(+d.dataset.i);
+    d.onclick = pick; d.onmouseenter = pick;
+  });
+}
+function showWeek() {
+  if (!wk) return;
+  $('wkNone').hidden = true; $('wk').hidden = false;
+  const days = [...wk.past.slice(0, 6).reverse(), wk.today]; /* six days back, then today */
+  const sum = days.reduce((a, b) => a + b, 0);
+  $('wkSum').textContent = fmtN(sum);
+  $('wkAvg').textContent = fmtN(Math.round(sum / 7));
+  $('wkKm').textContent = (sum * STEP_M / 1000).toFixed(1);
+  const date = i => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; };
+  $('wkAxis').innerHTML = days.map((_, i) => `<span>${i === 6 ? 'Сьог.' : WD[date(i).getDay()]}</span>`).join('');
+  const pickDay = i => {
+    wkSel = i;
+    bars($('wkBars'), days, wkSel, 6, pickDay);
+    const d = date(i), n = days[i];
+    $('wkRead').textContent = `${i === 6 ? 'Сьогодні' : i === 5 ? 'Вчора' : WD[d.getDay()] + ' ' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0')}: ${fmtN(n)} кроків · ${(n * STEP_M / 1000).toFixed(1)} км · ${Math.round(n * STEP_KCAL)} ккал`;
+  };
+  pickDay(wkSel);
+  showHours();
+}
+function showHours() {
+  if (!wk) return;
+  const h = hDay ? wk.y : wk.h, nowH = hDay ? -1 : new Date().getHours();
+  const pickH = i => {
+    hSel = i;
+    bars($('hBars'), h, hSel, nowH, pickH);
+    const tot = h.reduce((a, b) => a + b, 0);
+    $('hRead').textContent = i < 0 && !tot ? (hDay ? 'Вчора кроків не було' : 'Сьогодні ще без кроків') : i < 0 ? `Найбільше о ${h.indexOf(Math.max(...h))}:00 · разом ${fmtN(tot)}`
+      : `${String(i).padStart(2, '0')}:00–${String(i + 1).padStart(2, '0')}:00: ${fmtN(h[i])} кроків`;
+  };
+  pickH(hSel);
+}
+$('hToday').onclick = () => { hDay = 0; hSel = -1; $('hToday').classList.add('on'); $('hYday').classList.remove('on'); showHours(); };
+$('hYday').onclick = () => { hDay = 1; hSel = -1; $('hYday').classList.add('on'); $('hToday').classList.remove('on'); showHours(); };
+setInterval(() => { if ((port || ble) && cfg && !cardBusy) send('steps'); }, 30000);
+
+/* ---------- the countdown and the to-do list (Піп answers "dates" / "todo ..." with @G {today, dates, todo}) ---------- */
+let lists = null;
+const esc = t => t.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const oneLine = t => t.replace(/[\r\n]+/g, ' ').trim();
+function dayWord(n) { const a = Math.abs(n) % 100, b = a % 10; return a >= 11 && a <= 14 ? 'днів' : b === 1 ? 'день' : b >= 2 && b <= 4 ? 'дні' : 'днів'; }
+function showLists() {
+  if (!lists || lists.err) return;
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const ds = lists.dates.map(([i, d, title]) => ({i, d, title, left: Math.round((new Date(d + 'T00:00') - t0) / 864e5)})).sort((a, b) => a.left - b.left);
+  $('datesList').innerHTML = ds.length ? ds.map(e => `<div class="li"><div class="n">${e.left < 0 ? '✓' : e.left}</div>
+    <div class="t">${esc(e.title || 'Подія')}<small>${new Date(e.d + 'T00:00').toLocaleDateString('uk-UA', {day: 'numeric', month: 'long', year: 'numeric'})}${e.left > 0 ? ' · через ' + e.left + ' ' + dayWord(e.left) : e.left === 0 ? ' · сьогодні!' : ' · минуло'}</small></div>
+    <button data-ddel="${e.i}" aria-label="Видалити">✕</button></div>`).join('') : '<p class="muted">Дат ще немає.</p>';
+  const td = [...lists.todo].sort((a, b) => a[1] - b[1]);
+  $('todoList').innerHTML = td.length ? td.map(([i, done, text]) => `<div class="li${done ? ' done' : ''}"><input type="checkbox" data-tdone="${i}"${done ? ' checked' : ''} aria-label="Виконано">
+    <div class="t">${esc(text)}</div><button data-tdel="${i}" aria-label="Видалити">✕</button></div>`).join('') : '<p class="muted">Справ немає.</p>';
+  document.querySelectorAll('[data-ddel]').forEach(b => b.onclick = () => send('date del ' + b.dataset.ddel));
+  document.querySelectorAll('[data-tdel]').forEach(b => b.onclick = () => send('todo del ' + b.dataset.tdel));
+  document.querySelectorAll('[data-tdone]').forEach(c => c.onchange = () => send(`todo done ${c.dataset.tdone} ${c.checked ? 1 : 0}`));
+}
+$('dAdd').onclick = () => {
+  const d = $('dDate').value, t = oneLine($('dTitle').value);
+  if (!d) { $('dDate').focus(); return; }
+  send(`date add ${d} ${t}`); $('dTitle').value = '';
+};
+$('tAdd').onclick = () => { const t = oneLine($('tText').value); if (t) send('todo add ' + t), $('tText').value = ''; };
+$('tText').onkeydown = e => { if (e.key === 'Enter') $('tAdd').click(); };
+$('dTitle').onkeydown = e => { if (e.key === 'Enter') $('dAdd').click(); };
+$('tClear').onclick = () => send('todo clear');
+setInterval(() => { if ((port || ble) && cfg && !cardBusy) send('dates'); }, 15000); /* ticked off on Піп meanwhile */
+
+/* ---------- «Знайти Піпа», the parcels (@N), the wheel (@K) and the Telegram bot (@T) ---------- */
+let parcels = null, tgInfo = null, wheelShown = false;
+$('findPip').onclick = () => send('find');
+function showParcels() {
+  if (!parcels) return;
+  $('parcelList').innerHTML = parcels.list.length ? parcels.list.map(([i, ttn, name, code, status, where]) => {
+    const here = code === 7 || code === 8, got = [9, 10, 11, 106].includes(code);
+    const line = code ? (here && where ? 'У відділенні: ' + where : status) : 'Ще не знаю: Піп перевірить, коли ввімкне Wi-Fi';
+    return `<div class="li${got ? ' done' : ''}"><div class="n" style="color:${here ? 'var(--good)' : got ? 'var(--dim)' : 'var(--acc)'}">${here ? '📦' : got ? '✓' : '🚚'}</div>
+      <div class="t">${esc(name || 'Посилка')}<small>${esc(ttn)} · ${esc(line)}</small></div><button data-pdel="${i}" aria-label="Видалити">✕</button></div>`;
+  }).join('') : '<p class="muted">Посилок немає.</p>';
+  if (parcels.err) $('parcelList').insertAdjacentHTML('beforeend', `<p class="muted">${esc(parcels.err)}</p>`);
+  $('pPhoneState').textContent = parcels.phone ? 'вказано' : 'не вказано';
+  document.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => send('parcel del ' + b.dataset.pdel));
+}
+$('pAdd').onclick = () => {
+  const t = $('pTtn').value.replace(/\D/g, '');
+  if (t.length < 10) { $('pTtn').focus(); return; }
+  send(`parcel add ${t} ${oneLine($('pName').value)}`); $('pTtn').value = ''; $('pName').value = '';
+};
+$('pName').onkeydown = e => { if (e.key === 'Enter') $('pAdd').click(); };
+$('pPhoneSave').onclick = () => { send('parcel phone ' + $('pPhone').value.replace(/\D/g, '')); $('pPhone').value = ''; };
+function showFun(k) {
+  if (k.wheel && !wheelShown && document.activeElement !== $('wheelText')) { $('wheelText').value = k.wheel.join('\n'); wheelShown = true; }
+}
+$('wheelSave').onclick = async () => {
+  const w = $('wheelText').value.split('\n').map(oneLine).map(t => t.replace(/\|/g, '/')).filter(Boolean).slice(0, 8);
+  await send('wheel set ' + w.join('|')); flashSaved('savedWheel');
+};
+function showTg() {
+  const t = tgInfo;
+  if (!t) return;
+  $('tgState').innerHTML = !t.key ? 'не вказано' : t.err ? esc(t.err) : t.bot ? `бот <a href="https://t.me/${encodeURIComponent(t.bot)}" target="_blank" rel="noopener">@${esc(t.bot)}</a>` : 'вказано, Піп перевірить, коли ввімкне Wi-Fi';
+  const row = (id, name, btns) => `<div class="li"><div class="n">👤</div><div class="t">${esc(name)}</div><div>${btns}</div></div>`;
+  $('tgPeople').innerHTML = (t.wait.length ? '<h2 style="margin-top:14px">Хочуть писати</h2>' + t.wait.map(([id, n]) =>
+      row(id, n, `<button class="main" data-tgallow="${id}">Дозволити</button> <button data-tgdeny="${id}">Ні</button>`)).join('') : '') +
+    (t.ok.length ? '<h2 style="margin-top:14px">Можуть писати</h2>' + t.ok.map(([id, n]) => row(id, n, `<button data-tgdrop="${id}" aria-label="Прибрати">✕</button>`)).join('') : '');
+  document.querySelectorAll('[data-tgallow]').forEach(b => b.onclick = () => send('tg allow ' + b.dataset.tgallow));
+  document.querySelectorAll('[data-tgdeny]').forEach(b => b.onclick = () => send('tg deny ' + b.dataset.tgdeny));
+  document.querySelectorAll('[data-tgdrop]').forEach(b => b.onclick = () => { if (confirm('Прибрати? Ця людина більше не зможе писати Піпу.')) send('tg drop ' + b.dataset.tgdrop); });
+}
+$('saveTg').onclick = async () => {
+  const k = $('tgKey').value.replace(/\s/g, '');
+  if (!/^\d+:[\w-]{30,}$/.test(k)) { $('tgKey').focus(); return; }
+  await send('tgkey ' + k); $('tgKey').value = ''; flashSaved('savedTg'); send('tg');
+};
+$('forgetTg').onclick = () => send('tgkey').then(() => send('tg'));
+setInterval(() => { if ((port || ble) && cfg && !cardBusy) send('parcels').then(() => send('tg')); }, 30000);
+
 function showCare() { /* the needs and the care buttons only with the tamagotchi on */
   const on = !!(cfg && cfg.feat[7]);
   $('needsCard').hidden = $('careCard').hidden = !on;
@@ -860,6 +1085,7 @@ function fill() {
   $('ver').textContent = cfg.ver || '—';
   if ('wifi' in cfg && document.activeElement !== $('wifiName')) $('wifiName').value = cfg.wifi;
   $('gemState').textContent = cfg.gem ? 'вказано' : 'не вказано';
+  $('monoState').textContent = cfg.mono ? 'вказано' : 'не вказано';
   if ('efhost' in cfg && document.activeElement !== $('efHost')) $('efHost').value = cfg.efhost === 'ecoflow-server.lan' ? '' : cfg.efhost;
   if ('efpaired' in cfg) $('efState').textContent = cfg.efpaired ? 'прив\'язано' : 'не прив\'язано';
   if (cfg.alarm && !$('testAlarm').disabled) { $('alTime').value = `${two(cfg.alarm[0])}:${two(cfg.alarm[1])}`; $('alOn').checked = !!cfg.alarm[2]; }
@@ -908,6 +1134,13 @@ $('saveKey').onclick = async () => {
   await send('gemkey ' + k);
   $('gemKey').value = ''; flashSaved('savedKey');
 };
+$('saveMono').onclick = async () => {
+  const k = $('monoKey').value.replace(/\s/g, '');
+  if (!k) return;
+  await send('monokey ' + k);
+  $('monoKey').value = ''; flashSaved('savedMono');
+};
+$('forgetMono').onclick = () => send('monokey');
 /* the EcoFlow server: the address kept, then the code; Піп pairs by himself and shows how it went */
 $('efPair').onclick = async () => {
   const code = $('efCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
