@@ -297,6 +297,23 @@ nav button.on{color:var(--acc)}
       <div class="row"><button class="main" id="saveAlarm">Зберегти</button><button id="testAlarm">Перевірити зараз</button><span class="saved" id="savedAlarm">Збережено</span></div>
       <p class="muted">На цій платі нема динаміка, тож будильник тихий: будить лише екраном.</p>
     </div>
+    <div class="card">
+      <h2>Нічний режим · <output id="nightState">вимкнено</output></h2>
+      <div class="toggle"><div>Увімкнений<small>щодня в ці години Піп тьмяніший, малює менше кадрів, очі не котяться від нахилу і екран гасне вже за 15 секунд</small></div>
+        <label class="switch"><input type="checkbox" id="nOn" aria-label="Нічний режим"><span></span></label></div>
+      <div class="row"><div><label for="nFrom">Від</label><input type="time" id="nFrom" value="23:00"></div>
+        <div><label for="nTo">До</label><input type="time" id="nTo" value="07:00"></div></div>
+      <div><label for="nBright">Яскравість уночі · <output id="nBrightOut">20%</output></label>
+        <input type="range" id="nBright" min="3" max="100" step="1" value="20"></div>
+      <div class="toggle"><div>Тихі сповіщення<small>сповіщення, Telegram і посилки не вмикають екран: побачиш, коли сам глянеш на Піпа</small></div>
+        <label class="switch"><input type="checkbox" id="nQuiet" checked aria-label="Тихі сповіщення"><span></span></label></div>
+      <div class="toggle"><div>Bluetooth спить з екраном<small>найбільша економія; поки екран темний, сповіщення з iPhone не приходять, а прийдуть, коли Піпа розбудиш</small></div>
+        <label class="switch"><input type="checkbox" id="nBle" checked aria-label="Bluetooth спить з екраном"><span></span></label></div>
+      <div class="toggle"><div>Wi-Fi рідше<small>раз на 15 хвилин замість 3: тривоги, Telegram і погода приходять із запізненням. На зарядці — як завжди</small></div>
+        <label class="switch"><input type="checkbox" id="nRadio" checked aria-label="Wi-Fi рідше"><span></span></label></div>
+      <div class="row"><button class="main" id="saveNight">Зберегти</button><span class="saved" id="savedNight">Збережено</span></div>
+      <p class="muted">Будильник будить і вночі. Яскравість удень налаштовується окремо, у «Налаштуваннях».</p>
+    </div>
   </section>
 
   <!-- ---------- Фото й нотатки ---------- -->
@@ -816,6 +833,26 @@ $('saveAlarm').onclick = async () => {
   flashSaved('savedAlarm');
 };
 $('alOn').onchange = () => $('saveAlarm').click();
+/* ---------- the night mode ---------- */
+const hm = v => { const [h, m] = (v || '00:00').split(':').map(Number); return h * 60 + m; };
+$('nBright').oninput = e => $('nBrightOut').textContent = e.target.value + '%';
+$('nBright').onchange = () => $('saveNight').click(); /* the panel shows it at once if it is night now */
+$('saveNight').onclick = async () => {
+  const fl = ($('nQuiet').checked ? 1 : 0) | ($('nBle').checked ? 2 : 0) | ($('nRadio').checked ? 4 : 0);
+  await send(`night ${$('nOn').checked ? 1 : 0} ${hm($('nFrom').value)} ${hm($('nTo').value)} ${$('nBright').value} ${fl}`);
+  await send('config');
+  flashSaved('savedNight');
+};
+['nOn', 'nQuiet', 'nBle', 'nRadio'].forEach(id => $(id).onchange = () => $('saveNight').click());
+function showNight() {
+  if (!cfg || !cfg.night) return;
+  const [on, a, b, br, fl, now] = cfg.night;
+  const t = v => `${two(Math.floor(v / 60))}:${two(v % 60)}`;
+  if (![ 'nFrom', 'nTo'].includes(document.activeElement && document.activeElement.id)) { $('nFrom').value = t(a); $('nTo').value = t(b); }
+  $('nOn').checked = !!on; $('nBright').value = br; $('nBrightOut').textContent = br + '%';
+  $('nQuiet').checked = !!(fl & 1); $('nBle').checked = !!(fl & 2); $('nRadio').checked = !!(fl & 4);
+  $('nightState').textContent = !on ? 'вимкнено' : now ? 'зараз ніч' : `з ${t(a)} до ${t(b)}`;
+}
 $('testAlarm').onclick = async () => { /* rings the next minute, then puts the real alarm back */
   if (!cfg) return;
   const d = new Date(Date.now() + 60000);
@@ -1088,6 +1125,7 @@ function fill() {
   $('monoState').textContent = cfg.mono ? 'вказано' : 'не вказано';
   if ('efhost' in cfg && document.activeElement !== $('efHost')) $('efHost').value = cfg.efhost === 'ecoflow-server.lan' ? '' : cfg.efhost;
   if ('efpaired' in cfg) $('efState').textContent = cfg.efpaired ? 'прив\'язано' : 'не прив\'язано';
+  showNight();
   if (cfg.alarm && !$('testAlarm').disabled) { $('alTime').value = `${two(cfg.alarm[0])}:${two(cfg.alarm[1])}`; $('alOn').checked = !!cfg.alarm[2]; }
   showClock();
 }
